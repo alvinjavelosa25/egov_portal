@@ -12,6 +12,7 @@ import {
   BookOpen,
   LogOut,
   ShieldCheck,
+  ShieldAlert,
 } from "lucide-react";
 import { usePortalSession } from "../hooks/usePortalSession";
 
@@ -19,6 +20,7 @@ const navItems = [
   { label: "Dashboard", href: "/portal/dashboard", icon: LayoutDashboard },
   { label: "Employees", href: "/portal/employees", icon: Users },
   { label: "Validations", href: "/portal/validations", icon: ClipboardList },
+  { label: "Compliance", href: "/portal/compliance", icon: ShieldAlert },
 ];
 
 const settingsItems = [

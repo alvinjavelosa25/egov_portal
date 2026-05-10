@@ -3,12 +3,14 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Search, Filter, ChevronRight } from "lucide-react";
+import { Search, Filter, ChevronRight, Plus, ShieldCheck } from "lucide-react";
 import PortalHeader from "../../components/PortalHeader";
 import StatusBadge from "../../components/StatusBadge";
 import EmptyState from "../../components/EmptyState";
+import EmployeeFormModal from "../../components/EmployeeFormModal";
+import ValidateDocumentModal from "../../components/ValidateDocumentModal";
 import { usePortalSession } from "../../hooks/usePortalSession";
-import type { Employee } from "@/app/lib/types";
+import type { Employee, EmployeeValidation } from "@/app/lib/types";
 import { Users } from "lucide-react";
 
 const STATUS_OPTIONS = [
@@ -34,12 +36,14 @@ export default function EmployeesPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [validateTarget, setValidateTarget] = useState<Employee | null>(null);
 
   useEffect(() => {
     if (!isLoading && !session) router.push("/portal/login");
   }, [isLoading, session, router]);
 
-  useEffect(() => {
+  function fetchEmployees() {
     if (!session) return;
     setFetching(true);
     const params = new URLSearchParams({ page: String(page), limit: "10" });
@@ -54,7 +58,9 @@ export default function EmployeesPage() {
         setTotal(d.total ?? 0);
       })
       .finally(() => setFetching(false));
-  }, [session, search, status, page]);
+  }
+
+  useEffect(() => { fetchEmployees(); }, [session, search, status, page]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pages = Math.ceil(total / 10);
 
@@ -63,7 +69,7 @@ export default function EmployeesPage() {
       <PortalHeader title="Employees" subtitle={`${total} total employees`} />
       <div className="p-8">
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm">
-          {/* Filters */}
+          {/* Filters + Add Button */}
           <div className="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -87,6 +93,12 @@ export default function EmployeesPage() {
                 ))}
               </select>
             </div>
+            <button
+              onClick={() => setShowAddModal(true)}
+              className="flex items-center gap-2 px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-xl text-sm font-medium transition-colors flex-shrink-0"
+            >
+              <Plus size={15} /> Add Employee
+            </button>
           </div>
 
           {/* Table */}
@@ -95,7 +107,11 @@ export default function EmployeesPage() {
               <div className="w-7 h-7 border-4 border-blue-700 border-t-transparent rounded-full animate-spin" />
             </div>
           ) : employees.length === 0 ? (
-            <EmptyState icon={Users} title="No employees found" description="Try adjusting your search or filters." />
+            <EmptyState icon={Users} title="No employees found" description="Try adjusting your search or add your first employee." action={
+              <button onClick={() => setShowAddModal(true)} className="flex items-center gap-2 px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white rounded-xl text-sm font-medium transition-colors">
+                <Plus size={14} /> Add Employee
+              </button>
+            } />
           ) : (
             <>
               <div className="overflow-x-auto">
@@ -107,7 +123,7 @@ export default function EmployeesPage() {
                       <th className="px-6 py-3 font-medium hidden md:table-cell">Employee No.</th>
                       <th className="px-6 py-3 font-medium">Validation Status</th>
                       <th className="px-6 py-3 font-medium hidden lg:table-cell">Hire Date</th>
-                      <th className="px-6 py-3 font-medium"></th>
+                      <th className="px-6 py-3 font-medium">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -135,12 +151,22 @@ export default function EmployeesPage() {
                           {new Date(emp.hireDate).toLocaleDateString()}
                         </td>
                         <td className="px-6 py-4">
-                          <Link
-                            href={`/portal/employees/${emp.id}`}
-                            className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                          >
-                            <ChevronRight size={16} />
-                          </Link>
+                          <div className="flex items-center gap-1">
+                            <button
+                              onClick={() => setValidateTarget(emp)}
+                              className="p-1.5 text-slate-400 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors"
+                              title="Validate Document"
+                            >
+                              <ShieldCheck size={15} />
+                            </button>
+                            <Link
+                              href={`/portal/employees/${emp.id}`}
+                              className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                              title="View Profile"
+                            >
+                              <ChevronRight size={15} />
+                            </Link>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -174,6 +200,27 @@ export default function EmployeesPage() {
           )}
         </div>
       </div>
+
+      {/* Add Employee Modal */}
+      {showAddModal && session && (
+        <EmployeeFormModal
+          mode="add"
+          apiKey={getApiKey(session.orgId)}
+          onClose={() => setShowAddModal(false)}
+          onSuccess={() => { setShowAddModal(false); fetchEmployees(); }}
+        />
+      )}
+
+      {/* Validate Document Modal */}
+      {validateTarget && session && (
+        <ValidateDocumentModal
+          employeeId={validateTarget.id}
+          employeeName={`${validateTarget.firstName} ${validateTarget.lastName}`}
+          apiKey={getApiKey(session.orgId)}
+          onClose={() => setValidateTarget(null)}
+          onSuccess={(_v: EmployeeValidation) => { setValidateTarget(null); fetchEmployees(); }}
+        />
+      )}
     </div>
   );
 }

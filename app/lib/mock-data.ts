@@ -852,6 +852,37 @@ export function toggleWebhook(orgId: string, id: string): boolean {
   return true;
 }
 
+export function addEmployee(e: Employee): Employee {
+  employees.push(e);
+  return e;
+}
+
+export function updateEmployee(
+  orgId: string,
+  id: string,
+  patch: Partial<Omit<Employee, "id" | "orgId" | "createdAt">>
+): Employee | undefined {
+  const emp = employees.find((e) => e.id === id && e.orgId === orgId);
+  if (!emp) return undefined;
+  Object.assign(emp, patch);
+  return emp;
+}
+
+export function deactivateEmployee(orgId: string, id: string): boolean {
+  const emp = employees.find((e) => e.id === id && e.orgId === orgId);
+  if (!emp) return false;
+  emp.isActive = false;
+  return true;
+}
+
+export function getNextEmployeeNumber(orgId: string): string {
+  const orgEmployees = employees.filter((e) => e.orgId === orgId);
+  const year = new Date().getFullYear();
+  const seq = String(orgEmployees.length + 1).padStart(3, "0");
+  const prefix = orgId === "org_metro_001" ? "MNB" : orgId === "org_tech_002" ? "TC" : "EMP";
+  return `${prefix}-${year}-${seq}`;
+}
+
 export function getNextValidationId(): string {
   validationCounter++;
   return `val_${String(validationCounter).padStart(3, "0")}`;
